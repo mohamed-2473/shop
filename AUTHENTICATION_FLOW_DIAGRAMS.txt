@@ -1,0 +1,1054 @@
+>>>>>>>>>>>>>>>>>>>>>> try to enable the two languages <<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+
+
+
+================================================================================
+                    AUTHENTICATION FLOW DIAGRAMS
+================================================================================
+
+1. WHAT HAPPENS IN AuthContext.js
+================================================================================
+
+    ┌─────────────────────────────────────────────────────────────┐
+    │                    AuthContext.js                            │
+    └─────────────────────────────────────────────────────────────┘
+                              │
+                              │ Creates Context
+                              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │  const AuthContext = createContext()                        │
+    │                                                             │
+    │  Provides:                                                  │
+    │  - user state (null or {name, email})                      │
+    │  - loading state (true/false)                               │
+    │  - register function                                        │
+    │  - login function                                           │
+    │  - logout function                                          │
+    └─────────────────────────────────────────────────────────────┘
+                              │
+                              │
+    ┌─────────────────────────────────────────────────────────────┐
+    │              AuthProvider Component                          │
+    │  ┌──────────────────────────────────────────────────────┐  │
+    │  │ State Management:                                     │  │
+    │  │   - user: null or user object                         │  │
+    │  │   - loading: true/false                               │  │
+    │  └──────────────────────────────────────────────────────┘  │
+    │                                                             │
+    │  ┌──────────────────────────────────────────────────────┐  │
+    │  │ useEffect (on mount):                                 │  │
+    │  │   1. Check localStorage for 'currentUser'             │  │
+    │  │   2. If found, set user state                        │  │
+    │  │   3. Set loading to false                            │  │
+    │  └──────────────────────────────────────────────────────┘  │
+    │                                                             │
+    │  ┌──────────────────────────────────────────────────────┐  │
+    │  │ Functions:                                            │  │
+    │  │                                                       │  │
+    │  │ register(name, email, password):                     │  │
+    │  │   ┌─────────────────────────────────────────────┐    │  │
+    │  │   │ 1. Get existing users from localStorage     │    │  │
+    │  │   │ 2. Create new user object with id          │    │  │
+    │  │   │ 3. Add to users array                       │    │  │
+    │  │   │ 4. Save to localStorage['users']            │    │  │
+    │  │   └─────────────────────────────────────────────┘    │  │
+    │  │                                                       │  │
+    │  │ login(name, email):                                  │  │
+    │  │   ┌─────────────────────────────────────────────┐    │  │
+    │  │   │ 1. Create userData object {name, email}    │    │  │
+    │  │   │ 2. setUser(userData)                        │    │  │
+    │  │   │ 3. Save to localStorage['currentUser']     │    │  │
+    │  │   └─────────────────────────────────────────────┘    │  │
+    │  │                                                       │  │
+    │  │ logout():                                            │  │
+    │  │   ┌─────────────────────────────────────────────┐    │  │
+    │  │   │ 1. setUser(null)                            │    │  │
+    │  │   │ 2. Remove 'currentUser' from localStorage   │    │  │
+    │  │   └─────────────────────────────────────────────┘    │  │
+    │  └──────────────────────────────────────────────────────┘  │
+    │                                                             │
+    │  ┌──────────────────────────────────────────────────────┐  │
+    │  │ Returns:                                             │  │
+    │  │   <AuthContext.Provider value={...}>                │  │
+    │  │     {!loading && children}                          │  │
+    │  │   </AuthContext.Provider>                           │  │
+    │  └──────────────────────────────────────────────────────┘  │
+    └─────────────────────────────────────────────────────────────┘
+
+
+2. HOW AuthProvider IS WRAPPED IN App.js
+================================================================================
+
+    ┌─────────────────────────────────────────────────────────────┐
+    │                        App.js                               │
+    └─────────────────────────────────────────────────────────────┘
+                              │
+                              │
+    ┌─────────────────────────────────────────────────────────────┐
+    │  function App() {                                           │
+    │    return (                                                 │
+    │      <AuthProvider>          ← Wraps entire app             │
+    │        <Router>                                             │
+    │          <div className="App">                              │
+    │            <Navbar />        ← Can access auth context      │
+    │            <Routes>                                         │
+    │              <Route path="/" element={<Home />} />          │
+    │              <Route path="/login" element={<Login />} />    │
+    │              <Route path="/register" element={<Register />}/>│
+    │              ...                                            │
+    │            </Routes>                                        │
+    │          </div>                                             │
+    │        </Router>                                            │
+    │      </AuthProvider>                                        │
+    │    );                                                       │
+    │  }                                                          │
+    └─────────────────────────────────────────────────────────────┘
+
+    Component Hierarchy:
+    
+    ┌─────────────────────┐
+    │   AuthProvider      │  ← Provides auth context to all children
+    └──────────┬──────────┘
+               │
+               ├─── Router
+               │     │
+               │     └─── App div
+               │           │
+               │           ├─── Navbar (uses useAuth hook)
+               │           │
+               │           └─── Routes
+               │                 │
+               │                 ├─── Home (can use useAuth)
+               │                 ├─── Login (uses useAuth)
+               │                 ├─── Register (uses useAuth)
+               │                 └─── ... (all can use useAuth)
+
+
+3. HOW REGISTERING WORKS
+================================================================================
+
+    User fills registration form
+              │
+              ▼
+    ┌─────────────────────────────────────┐
+    │      Register.js Component          │
+    └─────────────────────────────────────┘
+              │
+              │ User submits form
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Validation:                        │
+    │  - All fields filled?               │
+    │  - Passwords match?                 │
+    │  - Password length >= 6?            │
+    └─────────────────────────────────────┘
+              │
+              │ Valid
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Check localStorage['users']        │
+    │  - Does email already exist?        │
+    └─────────────────────────────────────┘
+              │
+              │ Email not found
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Call register(name, email, password)│
+    │  from AuthContext                    │
+    └─────────────────────────────────────┘
+              │
+              ▼
+    ┌─────────────────────────────────────┐
+    │  AuthContext.register()            │
+    │                                     │
+    │  1. Get users from localStorage     │
+    │     const users = JSON.parse(       │
+    │       localStorage.getItem('users')  │
+    │       || '[]'                       │
+    │     )                               │
+    │                                     │
+    │  2. Create new user object:         │
+    │     {                               │
+    │       id: Date.now(),               │
+    │       name: name,                   │
+    │       email: email,                 │
+    │       password: password            │
+    │     }                               │
+    │                                     │
+    │  3. Add to users array:             │
+    │     users.push(newUser)             │
+    │                                     │
+    │  4. Save to localStorage:           │
+    │     localStorage.setItem(           │
+    │       'users',                      │
+    │       JSON.stringify(users)         │
+    │     )                               │
+    └─────────────────────────────────────┘
+              │
+              │ Success
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Navigate to /login                 │
+    └─────────────────────────────────────┘
+
+    Data Flow:
+    
+    Register Form
+         │
+         │ formData: {name, email, password, confirmPassword}
+         ▼
+    Register Component
+         │
+         │ register(name, email, password)
+         ▼
+    AuthContext.register()
+         │
+         │ localStorage['users'] = [...users, newUser]
+         ▼
+    localStorage (Browser Storage)
+         │
+         │ Users array stored
+         ▼
+    Registration Complete → Navigate to Login
+
+
+4. HOW LOGGING IN WORKS
+================================================================================
+
+    User fills login form
+              │
+              ▼
+    ┌─────────────────────────────────────┐
+    │      Login.js Component             │
+    └─────────────────────────────────────┘
+              │
+              │ User submits form
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Validation:                        │
+    │  - Email and password filled?       │
+    └─────────────────────────────────────┘
+              │
+              │ Valid
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Check localStorage['users']        │
+    │  - Find user with matching:         │
+    │    * email === formData.email       │
+    │    * password === formData.password │
+    └─────────────────────────────────────┘
+              │
+              │ User found
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Call login(user.name, user.email) │
+    │  from AuthContext                    │
+    └─────────────────────────────────────┘
+              │
+              ▼
+    ┌─────────────────────────────────────┐
+    │  AuthContext.login()                │
+    │                                     │
+    │  1. Create userData object:         │
+    │     const userData = {              │
+    │       name: name,                   │
+    │       email: email                  │
+    │     }                               │
+    │                                     │
+    │  2. Update user state:              │
+    │     setUser(userData)               │
+    │                                     │
+    │  3. Save to localStorage:           │
+    │     localStorage.setItem(           │
+    │       'currentUser',                │
+    │       JSON.stringify(userData)      │
+    │     )                               │
+    └─────────────────────────────────────┘
+              │
+              │ Success
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Navigate to / (Home)               │
+    └─────────────────────────────────────┘
+              │
+              │ User state updated
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Navbar shows:                      │
+    │  "Welcome, {user.name}!"            │
+    │  + Logout button                    │
+    └─────────────────────────────────────┘
+
+    Data Flow:
+    
+    Login Form
+         │
+         │ formData: {email, password}
+         ▼
+    Login Component
+         │
+         │ Check localStorage['users']
+         │ Find matching user
+         │
+         │ login(name, email)
+         ▼
+    AuthContext.login()
+         │
+         │ setUser({name, email})
+         │ localStorage['currentUser'] = {name, email}
+         ▼
+    User State Updated
+         │
+         │ user = {name, email}
+         ▼
+    All Components Re-render
+         │
+         │ Navbar shows welcome message
+         │ User is authenticated
+         ▼
+    Navigate to Home
+
+
+5. HOW LOGGING OUT WORKS
+================================================================================
+
+    User clicks Logout button
+              │
+              ▼
+    ┌─────────────────────────────────────┐
+    │      Navbar.js Component            │
+    │                                     │
+    │  const { user, logout } = useAuth() │
+    │                                     │
+    │  const handleLogout = () => {       │
+    │    logout();                        │
+    │    navigate('/');                   │
+    │  }                                  │
+    └─────────────────────────────────────┘
+              │
+              │ Calls logout()
+              ▼
+    ┌─────────────────────────────────────┐
+    │  AuthContext.logout()               │
+    │                                     │
+    │  1. Clear user state:               │
+    │     setUser(null)                   │
+    │                                     │
+    │  2. Remove from localStorage:       │
+    │     localStorage.removeItem(         │
+    │       'currentUser'                 │
+    │     )                               │
+    └─────────────────────────────────────┘
+              │
+              │ User state = null
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Navigate to / (Home)               │
+    └─────────────────────────────────────┘
+              │
+              │ Components re-render
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Navbar shows:                      │
+    │  - Login link                        │
+    │  - Register link                     │
+    │  (Welcome message hidden)            │
+    └─────────────────────────────────────┘
+
+    Data Flow:
+    
+    Logout Button Click
+         │
+         │ handleLogout()
+         ▼
+    AuthContext.logout()
+         │
+         │ setUser(null)
+         │ localStorage.removeItem('currentUser')
+         ▼
+    User State Cleared
+         │
+         │ user = null
+         ▼
+    All Components Re-render
+         │
+         │ Navbar shows Login/Register
+         │ User is logged out
+         ▼
+    Navigate to Home
+
+
+6. COMPLETE AUTHENTICATION FLOW SUMMARY
+================================================================================
+
+    ┌─────────────────────────────────────────────────────────────┐
+    │                    APPLICATION START                         │
+    └─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │  App.js loads                                                │
+    │  <AuthProvider> wraps everything                             │
+    └─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │  AuthProvider useEffect runs                                 │
+    │  - Checks localStorage['currentUser']                        │
+    │  - If found, restores user state                             │
+    │  - Sets loading = false                                      │
+    └─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │  User can:                                                   │
+    │                                                              │
+    │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
+    │  │   REGISTER   │  │    LOGIN     │  │    LOGOUT    │     │
+    │  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘     │
+    │         │                  │                  │              │
+    │         ▼                  ▼                  ▼              │
+    │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
+    │  │ Save to      │  │ Set user     │  │ Clear user   │     │
+    │  │ localStorage │  │ state +      │  │ state +      │     │
+    │  │ ['users']    │  │ localStorage │  │ remove from  │     │
+    │  │              │  │ ['currentUser│  │ localStorage  │     │
+    │  │              │  │              │  │              │     │
+    │  │ Navigate to  │  │ Navigate to  │  │ Navigate to  │     │
+    │  │ /login       │  │ /            │  │ /            │     │
+    │  └──────────────┘  └──────────────┘  └──────────────┘     │
+    └─────────────────────────────────────────────────────────────┘
+
+    localStorage Structure:
+    
+    ┌─────────────────────────────────────────────────────────────┐
+    │  localStorage['users']                                      │
+    │  [                                                           │
+    │    {id: 123, name: "John", email: "john@email.com", ...},  │
+    │    {id: 456, name: "Jane", email: "jane@email.com", ...},  │
+    │    ...                                                      │
+    │  ]                                                           │
+    └─────────────────────────────────────────────────────────────┘
+    
+    ┌─────────────────────────────────────────────────────────────┐
+    │  localStorage['currentUser'] (when logged in)               │
+    │  {                                                           │
+    │    name: "John",                                            │
+    │    email: "john@email.com"                                  │
+    │  }                                                           │
+    └─────────────────────────────────────────────────────────────┘
+
+7. HOW SEARCH FUNCTIONALITY WORKS (Products Page)
+================================================================================
+
+    User types in search input
+              │
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Products.js Component              │
+    │                                     │
+    │  const [searchTerm, setSearchTerm]  │
+    │    = useState('')                   │
+    └─────────────────────────────────────┘
+              │
+              │ onChange event
+              ▼
+    ┌─────────────────────────────────────┐
+    │  InputGroup with search input       │
+    │  <Form.Control                      │
+    │    value={searchTerm}                │
+    │    onChange={(e) =>                 │
+    │      setSearchTerm(e.target.value)   │
+    │    }                                 │
+    │  />                                  │
+    └─────────────────────────────────────┘
+              │
+              │ searchTerm state updated
+              ▼
+    ┌─────────────────────────────────────┐
+    │  useMemo hook triggers              │
+    │  filteredAndSortedProducts          │
+    └─────────────────────────────────────┘
+              │
+              │ Filter logic
+              ▼
+    ┌─────────────────────────────────────┐
+    │  if (searchTerm) {                  │
+    │    filtered = filtered.filter(p =>  │
+    │      p.title.toLowerCase()          │
+    │        .includes(                   │
+    │          searchTerm.toLowerCase()   │
+    │        ) ||                          │
+    │      p.description?.toLowerCase()   │
+    │        .includes(                   │
+    │          searchTerm.toLowerCase()   │
+    │        )                             │
+    │    )                                 │
+    │  }                                   │
+    └─────────────────────────────────────┘
+              │
+              │ Filtered products
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Products displayed in real-time    │
+    │  (updates as user types)            │
+    └─────────────────────────────────────┘
+
+    Data Flow:
+    
+    Search Input
+         │
+         │ User types "laptop"
+         ▼
+    setSearchTerm("laptop")
+         │
+         │ State update triggers re-render
+         ▼
+    useMemo recalculates
+         │
+         │ Filters products array
+         ▼
+    filteredAndSortedProducts
+         │
+         │ Contains only matching products
+         ▼
+    UI Updates → Shows filtered results
+
+
+8. HOW FILTERING WORKS (Products Page)
+================================================================================
+
+    User selects category from dropdown
+              │
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Products.js Component              │
+    │                                     │
+    │  const [selectedCategory,           │
+    │    setSelectedCategory]             │
+    │    = useState('all')                │
+    └─────────────────────────────────────┘
+              │
+              │ onChange event
+              ▼
+    ┌─────────────────────────────────────┐
+    │  <Form.Select                       │
+    │    value={selectedCategory}         │
+    │    onChange={(e) =>                 │
+    │      setSelectedCategory(           │
+    │        e.target.value               │
+    │      )                               │
+    │    }                                 │
+    │  >                                   │
+    │    <option value="all">All</option> │
+    │    <option value="electronics">     │
+    │      Electronics</option>            │
+    │    ...                               │
+    │  </Form.Select>                     │
+    └─────────────────────────────────────┘
+              │
+              │ selectedCategory updated
+              ▼
+    ┌─────────────────────────────────────┐
+    │  useMemo hook triggers              │
+    │  filteredAndSortedProducts          │
+    └─────────────────────────────────────┘
+              │
+              │ Category filter logic
+              ▼
+    ┌─────────────────────────────────────┐
+    │  if (selectedCategory !== 'all') {  │
+    │    filtered = filtered.filter(p =>  │
+    │      p.category ===                 │
+    │        selectedCategory             │
+    │    )                                 │
+    │  }                                   │
+    └─────────────────────────────────────┘
+              │
+              │ Filtered by category
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Products displayed filtered        │
+    │  by selected category               │
+    └─────────────────────────────────────┘
+
+    Category Extraction:
+    
+    ┌─────────────────────────────────────┐
+    │  const categories = useMemo(() => { │
+    │    const uniqueCategories = [      │
+    │      ...new Set(                   │
+    │        products.map(p => p.category)│
+    │      )                              │
+    │    ]                                │
+    │    return uniqueCategories.sort()  │
+    │  }, [products])                     │
+    └─────────────────────────────────────┘
+              │
+              │ Extracts unique categories
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Dropdown populated dynamically     │
+    │  with all available categories      │
+    └─────────────────────────────────────┘
+
+
+9. HOW SORTING WORKS (Products Page)
+================================================================================
+
+    User selects sort option from dropdown
+              │
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Products.js Component              │
+    │                                     │
+    │  const [sortBy, setSortBy]         │
+    │    = useState('default')            │
+    └─────────────────────────────────────┘
+              │
+              │ onChange event
+              ▼
+    ┌─────────────────────────────────────┐
+    │  <Form.Select                       │
+    │    value={sortBy}                   │
+    │    onChange={(e) =>                 │
+    │      setSortBy(e.target.value)      │
+    │    }                                 │
+    │  >                                   │
+    │    <option value="default">        │
+    │      Default</option>               │
+    │    <option value="price-low">      │
+    │      Price: Low to High</option>   │
+    │    <option value="price-high">     │
+    │      Price: High to Low</option>   │
+    │    <option value="title-asc">      │
+    │      Title: A to Z</option>        │
+    │    <option value="title-desc">     │
+    │      Title: Z to A</option>        │
+    │    <option value="rating">         │
+    │      Highest Rated</option>         │
+    │  </Form.Select>                     │
+    └─────────────────────────────────────┘
+              │
+              │ sortBy state updated
+              ▼
+    ┌─────────────────────────────────────┐
+    │  useMemo hook triggers              │
+    │  filteredAndSortedProducts          │
+    └─────────────────────────────────────┘
+              │
+              │ Sorting logic
+              ▼
+    ┌─────────────────────────────────────┐
+    │  switch (sortBy) {                  │
+    │    case 'price-low':                │
+    │      sorted.sort((a, b) =>          │
+    │        a.price - b.price            │
+    │      )                               │
+    │      break                           │
+    │                                     │
+    │    case 'price-high':               │
+    │      sorted.sort((a, b) =>          │
+    │        b.price - a.price            │
+    │      )                               │
+    │      break                           │
+    │                                     │
+    │    case 'title-asc':                │
+    │      sorted.sort((a, b) =>          │
+    │        a.title.localeCompare(       │
+    │          b.title                    │
+    │        )                             │
+    │      )                               │
+    │      break                           │
+    │                                     │
+    │    case 'title-desc':               │
+    │      sorted.sort((a, b) =>          │
+    │        b.title.localeCompare(       │
+    │          a.title                    │
+    │        )                             │
+    │      )                               │
+    │      break                           │
+    │                                     │
+    │    case 'rating':                   │
+    │      sorted.sort((a, b) =>          │
+    │        (b.rating?.rate || 0) -      │
+    │        (a.rating?.rate || 0)        │
+    │      )                               │
+    │      break                           │
+    │                                     │
+    │    default:                         │
+    │      // Keep original order         │
+    │  }                                   │
+    └─────────────────────────────────────┘
+              │
+              │ Sorted products array
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Products displayed in sorted order │
+    └─────────────────────────────────────┘
+
+
+10. HOW PAGINATION WORKS (Products Page)
+================================================================================
+
+    User clicks pagination button
+              │
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Products.js Component              │
+    │                                     │
+    │  const [currentPage, setCurrentPage]│
+    │    = useState(1)                    │
+    │  const [itemsPerPage] = 12          │
+    └─────────────────────────────────────┘
+              │
+              │ Page number clicked
+              ▼
+    ┌─────────────────────────────────────┐
+    │  <Pagination.Item                  │
+    │    onClick={() =>                  │
+    │      setCurrentPage(page)          │
+    │    }                                │
+    │  >                                  │
+    │    {page}                          │
+    │  </Pagination.Item>                │
+    └─────────────────────────────────────┘
+              │
+              │ currentPage state updated
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Pagination calculation:            │
+    │                                     │
+    │  const totalPages =                 │
+    │    Math.ceil(                       │
+    │      filteredAndSortedProducts      │
+    │        .length / itemsPerPage       │
+    │    )                                 │
+    │                                     │
+    │  const startIndex =                 │
+    │    (currentPage - 1) * itemsPerPage │
+    │                                     │
+    │  const endIndex =                   │
+    │    startIndex + itemsPerPage        │
+    │                                     │
+    │  const paginatedProducts =          │
+    │    filteredAndSortedProducts.slice( │
+    │      startIndex,                    │
+    │      endIndex                        │
+    │    )                                 │
+    └─────────────────────────────────────┘
+              │
+              │ Sliced products array
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Only products for current page     │
+    │  are displayed                      │
+    └─────────────────────────────────────┘
+
+    Pagination Controls:
+    
+    ┌─────────────────────────────────────┐
+    │  <Pagination>                      │
+    │    <Pagination.First />            │
+    │    <Pagination.Prev />             │
+    │    <Pagination.Item>1</Pagination.Item>│
+    │    <Pagination.Item>2</Pagination.Item>│
+    │    <Pagination.Ellipsis />         │
+    │    <Pagination.Item>10</Pagination.Item>│
+    │    <Pagination.Next />             │
+    │    <Pagination.Last />             │
+    │  </Pagination>                      │
+    └─────────────────────────────────────┘
+
+    Example with 50 products, 12 per page:
+    
+    Page 1: Products 1-12   (indices 0-11)
+    Page 2: Products 13-24  (indices 12-23)
+    Page 3: Products 25-36  (indices 24-35)
+    Page 4: Products 37-48  (indices 36-47)
+    Page 5: Products 49-50  (indices 48-49)
+
+
+11. HOW PASSWORD VISIBILITY TOGGLE WORKS (Eye Icon)
+================================================================================
+
+    User clicks eye icon button
+              │
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Login.js / Register.js Component   │
+    │                                     │
+    │  const [showPassword,               │
+    │    setShowPassword]                 │
+    │    = useState(false)                │
+    └─────────────────────────────────────┘
+              │
+              │ onClick event
+              ▼
+    ┌─────────────────────────────────────┐
+    │  <Button                            │
+    │    onClick={() =>                  │
+    │      setShowPassword(!showPassword) │
+    │    }                                │
+    │  >                                  │
+    │    {showPassword ? '👁️' : '👁️‍🗨️'} │
+    │  </Button>                          │
+    └─────────────────────────────────────┘
+              │
+              │ showPassword state toggled
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Input type changes:                │
+    │                                     │
+    │  <Form.Control                      │
+    │    type={showPassword ?             │
+    │      'text' : 'password'}           │
+    │    ...                              │
+    │  />                                  │
+    └─────────────────────────────────────┘
+              │
+              │ Input type updated
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Password field shows/hides text    │
+    │  - showPassword = false: dots (•••) │
+    │  - showPassword = true: plain text  │
+    └─────────────────────────────────────┘
+
+    For Register Page (Two Password Fields):
+    
+    ┌─────────────────────────────────────┐
+    │  const [showPassword,               │
+    │    setShowPassword] = useState(false)│
+    │                                     │
+    │  const [showConfirmPassword,        │
+    │    setShowConfirmPassword]          │
+    │    = useState(false)                │
+    └─────────────────────────────────────┘
+              │
+              │ Independent toggles
+              ▼
+    ┌─────────────────────────────────────┐
+    │  Password Field:                    │
+    │    - Own eye icon button            │
+    │    - Toggles showPassword           │
+    │                                     │
+    │  Confirm Password Field:            │
+    │    - Own eye icon button            │
+    │    - Toggles showConfirmPassword    │
+    └─────────────────────────────────────┘
+
+    Visual Flow:
+    
+    Password Input (Hidden)
+         │
+         │ [••••••••] [👁️‍🗨️]
+         │
+         │ User clicks eye icon
+         ▼
+    Password Input (Visible)
+         │
+         │ [mypassword] [👁️]
+         │
+         │ User clicks eye icon again
+         ▼
+    Password Input (Hidden)
+         │
+         │ [••••••••] [👁️‍🗨️]
+
+
+12. COMPLETE PRODUCTS PAGE FEATURES FLOW
+================================================================================
+
+    ┌─────────────────────────────────────────────────────────────┐
+    │                    Products Page Load                        │
+    └─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │  useEffect fetches products from API                        │
+    │  setProducts(res.data)                                       │
+    └─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │  User interacts with controls:                              │
+    │                                                              │
+    │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
+    │  │   SEARCH     │  │   FILTER    │  │    SORT     │      │
+    │  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘      │
+    │         │                  │                  │               │
+    │         ▼                  ▼                  ▼               │
+    │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
+    │  │ Updates      │  │ Updates      │  │ Updates      │      │
+    │  │ searchTerm   │  │ selectedCat  │  │ sortBy       │      │
+    │  │ state        │  │ state        │  │ state        │      │
+    │  └──────────────┘  └──────────────┘  └──────────────┘      │
+    └─────────────────────────────────────────────────────────────┘
+                              │
+                              │ All state changes trigger
+                              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │  useMemo recalculates filteredAndSortedProducts            │
+    │                                                              │
+    │  1. Apply search filter (if searchTerm exists)            │
+    │  2. Apply category filter (if not 'all')                   │
+    │  3. Apply sorting (based on sortBy)                        │
+    └─────────────────────────────────────────────────────────────┘
+                              │
+                              │ Filtered & sorted array
+                              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │  Pagination calculation:                                    │
+    │  - Calculate totalPages                                     │
+    │  - Slice array for current page                             │
+    │  - Display paginatedProducts                                │
+    └─────────────────────────────────────────────────────────────┘
+                              │
+                              │ User clicks page number
+                              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │  setCurrentPage(page)                                       │
+    │  → Re-slice array for new page                              │
+    │  → Display new page of products                            │
+    └─────────────────────────────────────────────────────────────┘
+
+    State Management:
+    
+    ┌─────────────────────────────────────────────────────────────┐
+    │  States:                                                     │
+    │  - products: [] (all products from API)                     │
+    │  - searchTerm: '' (search input value)                      │
+    │  - selectedCategory: 'all' (category filter)                │
+    │  - sortBy: 'default' (sort option)                          │
+    │  - currentPage: 1 (current page number)                    │
+    │  - itemsPerPage: 12 (items per page)                        │
+    └─────────────────────────────────────────────────────────────┘
+
+    Data Transformation Pipeline:
+    
+    All Products (from API)
+         │
+         ▼
+    Search Filter (if searchTerm)
+         │
+         ▼
+    Category Filter (if selectedCategory !== 'all')
+         │
+         ▼
+    Sort (based on sortBy)
+         │
+         ▼
+    Paginate (slice for current page)
+         │
+         ▼
+    Display Products
+
+
+13. HOW LANGUAGE (EN / AR) SYSTEM WORKS
+================================================================================
+
+    User clicks language toggle button in Navbar
+              │
+              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │                    Navbar Component                          │
+    │                                                             │
+    │  const language = useSelector((state) => state.language)    │
+    │  const t = translations[language]?.navbar                   │
+    │           || translations.en.navbar                         │
+    │                                                             │
+    │  <button                                                    │
+    │    onClick={() =>                                          │
+    │      dispatch(                                             │
+    │        changeLanguage(                                     │
+    │          language === 'en' ? 'ar' : 'en'                    │
+    │        )                                                   │
+    │      )                                                     │
+    │    }                                                       │
+    │  >                                                         │
+    │    {language === 'en' ? 'AR' : 'EN'}                        │
+    │  </button>                                                 │
+    └─────────────────────────────────────────────────────────────┘
+              │
+              │ dispatch(changeLanguage(...))
+              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │                  Redux language reducer                      │
+    │                                                             │
+    │  state: 'en' | 'ar'                                         │
+    │                                                             │
+    │  case 'SET_LANGUAGE':                                      │
+    │    return action.payload    ← 'en' or 'ar'                  │
+    └─────────────────────────────────────────────────────────────┘
+              │
+              │ language state updated in Redux store
+              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │                    React components                          │
+    │  (Navbar, Home, About, Contact, Login, Register, App)      │
+    │                                                             │
+    │  const language = useSelector((state) => state.language)    │
+    │                                                             │
+    │  // Example: Navbar labels                                  │
+    │  const tNavbar = translations[language]?.navbar             │
+    │                 || translations.en.navbar                   │
+    │                                                             │
+    │  // Example: Auth forms (Login / Register)                  │
+    │  const tAuth = translations[language]?.auth                 │
+    │               || translations.en.auth                       │
+    │                                                             │
+    │  // Example: Home page texts                               │
+    │  const tHome = translations[language]?.home                 │
+    │               || translations.en.home                       │
+    └─────────────────────────────────────────────────────────────┘
+              │
+              │ Components re-render with new language value
+              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │                 Translations Object (`translations`)          │
+    │                                                             │
+    │  {                                                         │
+    │    en: { navbar, home, about, contact, auth },             │
+    │    ar: { navbar, home, about, contact, auth }              │
+    │  }                                                         │
+    │                                                             │
+    │  Components access texts like:                             │
+    │    tNavbar.home, tNavbar.products, tAuth.loginTitle,       │
+    │    tHome.heroTitle, tHome.ctaText, etc.                    │
+    └─────────────────────────────────────────────────────────────┘
+              │
+              │ Correct language strings chosen (EN or AR)
+              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │                      Layout Direction                         │
+    │                        (App.js)                               │
+    │                                                             │
+    │  const language = useSelector((state) => state.language)    │
+    │  const dir = language === 'ar' ? 'rtl' : 'ltr'              │
+    │                                                             │
+    │  <div className="App" dir={dir}>                         │
+    │    ... all routes & components ...                         │
+    │  </div>                                                     │
+    └─────────────────────────────────────────────────────────────┘
+              │
+              │ Browser renders text & layout according to dir
+              ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │                  FINAL RESULT FOR USER                       │
+    │                                                             │
+    │  - When language = 'en':                                    │
+    │      • All UI texts shown in English                        │
+    │      • Layout is LTR                                        │
+    │                                                             │
+    │  - When language = 'ar':                                    │
+    │      • All UI texts shown in Arabic                         │
+    │      • Layout is RTL                                        │
+    │                                                             │
+    │  Switching the toggle re-runs this flow instantly.         │
+    └─────────────────────────────────────────────────────────────┘
+
+================================================================================
+                              END OF DIAGRAMS
+================================================================================

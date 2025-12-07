@@ -1,38 +1,523 @@
+/* Global app enhancements */
 .App {
-  text-align: center;
-}
-
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
-}
-
-.App-header {
-  background-color: #282c34;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+/* Hero section */
+.hero {
+  padding: 4rem 0;
+  background: linear-gradient(135deg, #f8f9fa 0%, #eef2f7 100%);
+  border-bottom: 1px solid #e5e7eb;
+}
+.hero h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.hero p {
+  color: #495057;
+  font-size: 1.1rem;
+}
+
+/* Feature cards */
+.features {
+  padding: 3rem 0;
+}
+.feature-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  border: 1px solid #e9ecef;
+}
+.feature-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.08);
+}
+.feature-icon {
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(10px + 2vmin);
+  border-radius: 0.5rem;
+  background-color: #e7f1ff;
+  color: #0d6efd;
+  margin-bottom: 0.5rem;
+}
+
+/* Footer spacing */
+.footer-space {
+  height: 2rem;
+}
+
+/* Enhanced Hero Section */
+.hero-section {
+  padding: 5rem 0;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M 100 0 L 0 0 0 100" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+  opacity: 0.3;
+}
+
+.hero-section .container {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-title {
+  color: white;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.hero-subtitle {
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 1.25rem;
+}
+
+.hero-image-wrapper {
+  position: relative;
+}
+
+.hero-icon {
+  font-size: 12rem;
+  opacity: 0.9;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+/* Stats Section */
+.stats-section {
+  background: white;
+}
+
+.stat-card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  border-radius: 1rem;
+}
+
+.stat-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.stat-icon {
+  font-size: 3rem;
+}
+
+/* Carousel Section */
+.carousel-section {
+  background: linear-gradient(to bottom, #f8f9fa, #ffffff);
+}
+
+.featured-carousel {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.carousel-content {
+  padding: 2rem;
+  background: white;
+  border-radius: 1rem;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+}
+
+.carousel-image-wrapper {
+  text-align: center;
+  padding: 2rem;
+}
+
+.carousel-image {
+  max-width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+  border-radius: 0.5rem;
+}
+
+.carousel-text {
+  padding: 1rem;
+}
+
+.carousel-text h3 {
+  color: #333;
+  font-weight: 700;
+}
+
+/* Features Section */
+.features-section {
+  background: white;
+}
+
+.feature-card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  border-radius: 1rem;
+}
+
+.feature-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.feature-icon {
+  width: 80px;
+  height: 80px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
 }
 
-.App-link {
-  color: #61dafb;
+/* Testimonials Section */
+.testimonials-section {
+  background: linear-gradient(to bottom, #ffffff, #f8f9fa);
 }
 
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
+.testimonial-card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  border-radius: 1rem;
+}
+
+.testimonial-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.testimonial-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #667eea;
+}
+
+/* CTA Section */
+.cta-section {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 4rem 0;
+}
+
+.cta-card {
+  background: white;
+  border-radius: 1.5rem;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.cta-card h2 {
+  color: #333;
+}
+
+.cta-card .btn {
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .hero-section {
+    padding: 3rem 0;
   }
-  to {
-    transform: rotate(360deg);
+
+  .hero-title {
+    font-size: 2rem;
+  }
+
+  .hero-subtitle {
+    font-size: 1rem;
+  }
+
+  .hero-icon {
+    font-size: 6rem;
+  }
+
+  .carousel-content {
+    padding: 1rem;
+  }
+
+  .carousel-text {
+    padding: 1rem 0;
+    text-align: center;
+  }
+
+  .stat-icon {
+    font-size: 2rem;
+  }
+
+  .cta-card {
+    margin: 0 1rem;
+  }
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Custom Navbar Styles */
+.custom-navbar {
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  padding: 0.75rem 0;
+}
+
+.navbar-scrolled {
+  background: rgba(255, 255, 255, 0.98) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  padding: 0.5rem 0;
+}
+
+.navbar-brand-custom {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #667eea !important;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+}
+
+.brand-icon {
+  font-size: 1.75rem;
+}
+
+.brand-text {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.nav-link-custom {
+  color: #333 !important;
+  font-weight: 500;
+  margin: 0 0.25rem;
+  padding: 0.5rem 1rem !important;
+  border-radius: 0.5rem;
+  transition: all 0.3s ease;
+}
+
+.nav-link-custom:hover,
+.nav-link-custom.active {
+  color: #667eea !important;
+  background: rgba(102, 126, 234, 0.1);
+}
+
+.user-welcome {
+  color: #495057;
+  font-size: 0.9rem;
+}
+
+.logout-btn {
+  border-radius: 0.5rem;
+  font-weight: 500;
+}
+
+.register-btn {
+  border-radius: 0.5rem;
+  font-weight: 500;
+  padding: 0.5rem 1.25rem;
+}
+
+.language-selector {
+  margin-left: 0.5rem;
+}
+
+.language-btn {
+  border-radius: 0.5rem;
+  font-weight: 500;
+}
+
+/* Footer Styles */
+.footer-section {
+  background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+  color: #ecf0f1;
+  padding: 3rem 0 1.5rem;
+  margin-top: 4rem;
+}
+
+.footer-title {
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.footer-text {
+  color: #bdc3c7;
+  line-height: 1.6;
+  margin-bottom: 1rem;
+}
+
+.footer-heading {
+  color: #fff;
+  font-weight: 600;
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.footer-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.footer-links li {
+  margin-bottom: 0.75rem;
+}
+
+.footer-links a {
+  color: #bdc3c7;
+  text-decoration: none;
+  transition: color 0.3s ease;
+  display: inline-block;
+}
+
+.footer-links a:hover {
+  color: #667eea;
+  padding-left: 5px;
+  transition: all 0.3s ease;
+}
+
+.social-links {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  text-decoration: none;
+  transition: all 0.3s ease;
+  font-size: 1.2rem;
+}
+
+.social-link:hover {
+  background: #667eea;
+  transform: translateY(-3px);
+  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+}
+
+.footer-divider {
+  border-color: rgba(255, 255, 255, 0.1);
+  margin: 2rem 0 1rem;
+}
+
+.footer-copyright {
+  color: #95a5a6;
+  font-size: 0.9rem;
+}
+
+/* Carousel Controls Enhancement */
+.featured-carousel .carousel-control-prev,
+.featured-carousel .carousel-control-next {
+  width: 50px;
+  height: 50px;
+  background: rgba(102, 126, 234, 0.8);
+  border-radius: 50%;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.9;
+  transition: all 0.3s ease;
+}
+
+.featured-carousel .carousel-control-prev {
+  left: -25px;
+}
+
+.featured-carousel .carousel-control-next {
+  right: -25px;
+}
+
+.featured-carousel .carousel-control-prev:hover,
+.featured-carousel .carousel-control-next:hover {
+  background: rgba(102, 126, 234, 1);
+  opacity: 1;
+  transform: translateY(-50%) scale(1.1);
+}
+
+.featured-carousel .carousel-control-prev-icon,
+.featured-carousel .carousel-control-next-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Simple fade-in animation utilities for content sections */
+.fade-in-up {
+  opacity: 0;
+  transform: translateY(16px);
+  animation: fadeInUp 0.6s ease forwards;
+}
+
+.fade-in-up.delay-1 {
+  animation-delay: 0.1s;
+}
+
+.fade-in-up.delay-2 {
+  animation-delay: 0.2s;
+}
+
+@keyframes fadeInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.about-card {
+  border-radius: 1rem;
+  border: 1px solid #e5e7eb;
+}
+
+/* Add padding to body to account for fixed navbar */
+body {
+  padding-top: 76px;
+}
+
+@media (max-width: 991px) {
+  .featured-carousel .carousel-control-prev {
+    left: 10px;
+  }
+  
+  .featured-carousel .carousel-control-next {
+    right: 10px;
+  }
+  
+  .custom-navbar {
+    padding: 0.5rem 0;
+  }
+  
+  body {
+    padding-top: 60px;
   }
 }
