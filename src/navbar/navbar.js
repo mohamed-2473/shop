@@ -5,6 +5,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import changeLanguage from '../store/actions/language';
 import { useAuth } from '../context/AuthContext';
 import translations from '../i18n/translations';
+import BrandLogo from '../assets/BrandLogo.svg';
 
 function Navbar() {
     const language = useSelector((state) => state.language);
@@ -35,7 +36,11 @@ function Navbar() {
         >
             <Container>
                 <RBNavbar.Brand as={NavLink} to="/" end className="navbar-brand-custom">
-                    <span className="brand-icon">🛍️</span>
+                    <img
+                        src={BrandLogo}
+                        alt={t.brand}
+                        style={{ width: '32px', height: '32px', marginRight: '8px' }}
+                    />
                     <span className="brand-text">{t.brand}</span>
                 </RBNavbar.Brand>
                 <RBNavbar.Toggle aria-controls="main-navbar" />
